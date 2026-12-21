@@ -1,0 +1,14 @@
+node_modules
+dist
+data
+public/mpwasm
+public/models
+.env
+*.log
+_to_delete
+.claude/
+
+.env*
+.DS_Store
+*.tsbuildinfo
+public/vendor/

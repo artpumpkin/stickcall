@@ -1,0 +1,98 @@
+# Stick Call
+
+> Stick Call (https://stickcall.lachkar.me) is a free web app that pairs you with a random stranger for a 60-second call in which you both appear as neon stick figures. It is "Omegle, but everyone is a stick figure": pose tracking runs in your browser, your camera video never leaves your device, and only 140-byte skeleton frames travel through a WebSocket relay. There is no video, no voice and no text chat between users. Built by lachkar.me as a portfolio project.
+
+## What it is
+
+- A random video-chat-style app where the "video" is a stick figure drawn from your body pose, not camera footage.
+- Calls last 60 seconds. If both people press Stay, the call is extended by 60 seconds, up to 5 minutes in total.
+- The goal is to high-five your partner across the net (a dashed magenta line in the middle of the screen). Every completed high-five adds to a live worldwide counter and a per-country count.
+- It runs in the browser at stickcall.lachkar.me, with nothing to install. It can also be installed as a Progressive Web App.
+- No account, no sign-up, no name. Your partner sees only your stick figure and your country flag.
+
+## How it works
+
+- On-device pose tracking: MediaPipe Pose Landmarker (lite model) runs in your browser through WebAssembly. Each camera frame becomes 33 body points; the image is then discarded. The model and runtime (about 20 MB) are served from stickcall.lachkar.me itself and cached on your device after the first visit.
+- Wire format: each pose frame is exactly 140 bytes: a type byte, a 16-bit sequence number, 33 points as two 16-bit coordinates each (relative to the shoulders), and visibility bits.
+- Frame rate: about 15 frames per second, roughly 2 KB/s per direction. The receiving browser interpolates and smooths the partner's skeleton.
+- Relay: a Node.js WebSocket server matches strangers and forwards frames between them. It does not store frames and accepts nothing except correctly formed 140-byte pose frames and a fixed list of control messages (six emoji, figure style, hat and trail, balloon hit, round score, high-five, stay, next, report).
+- Balloon rally: the server serves a balloon onto one side. Each browser detects its own hand (or head) touching it and tells the server, which checks the hit against its own copy of the flight and relays the new flight to both. Every pass between the two players adds to the rally; it ends when the balloon lands.
+- Scored rounds: every 15 seconds a prompt starts a round (wave, high-five, copy my pose, dance-off, heart, superhero pose, mirror, reach for the sky). After a 3-2-1 countdown both figures freeze; each browser scores its own player from 0 to 100 and the server sends both scores back. Three rounds are scored together as a team, the rest are head to head.
+- Today's leaderboard: the landing page ranks countries by high-fives since midnight UTC, with each country's longest balloon rally and the longest rally of the day. Only country codes are counted, never people.
+- Flag passport: each high-five adds to a count kept in the browser's localStorage, and a high-five with a real stranger stamps their country. These unlock hats (cap, party hat, top hat, halo, horns, crown) and hand trails (sparks, ribbon, comet) that the partner sees. The passport never leaves the browser.
+- Figure styles: each player picks Neon, Sticker or Pixel for their own figure; the partner sees that choice. It is not saved between visits.
+- High-five detection: each browser checks whether the two skeletons' wrists meet near the net. The server counts a high-five only when both sides report contact within 600 ms of each other.
+- Mirror score: a live percentage of how closely your limb directions mirror your partner's. Holding a near-perfect mirror earns a highlight. The end card shows your best rally, high-fives and rounds won.
+- Clips: at the end of a call your browser renders an 8-second, 720×720 MP4 of both stick figures from recorded pose points, using WebCodecs (H.264, via Mediabunny). It falls back to MediaRecorder video, then to a still image. Clips are made on your device and never uploaded.
+- Demo partner: if nobody is available after about 8 seconds, you are paired with an animated bot that is always labelled "Demo partner · not a real person". A real person can replace it when one becomes available.
+
+## Privacy facts
+
+- Camera video is never uploaded, stored or recorded. The microphone is never requested.
+- A framing preview shows your own camera picture on your own screen only (while getting ready, and during a call on request or when you drift out of frame). It is never sent and never part of a clip.
+- Only pose frames, emoji and call controls are relayed; none of them is stored.
+- No accounts, no cookies, no sessionStorage, no analytics, no ads, no third-party scripts and no third-party fonts (fonts are self-hosted). The only thing kept in localStorage is your flag passport (stamped countries, high-five count, chosen hat and trail), which is never sent to the server.
+- A service worker caches the app's own files (pages, code, icons, pose model) on your device for faster loading and offline launch. It stores no personal data.
+- Your partner never receives your IP address. Your country (from Cloudflare's CF-IPCountry header) is shown as a flag. Your partner also sees your figure style, hat, hand trail and the emoji you send.
+- The server keeps anonymous totals (high-fives, calls, high-fives per country), today's per-country board (high-fives and longest rally, reset at midnight UTC) and anonymous funnel step counts (visit, camera, ready, matched, completed, clip, share) with no identifier.
+- Abuse protection uses a salted SHA-256 hash of the IP address. The salt is a long-lived server secret, so the hash is pseudonymous, not anonymous. Rate-limit data is held in memory and pruned within 1 hour of inactivity.
+- Reports: if 3 different people report the same connection within one hour, it is paused for 24 hours. Each report record (two salted hashes and a timestamp) is kept for 30 days, then deleted automatically.
+- Providers: Cloudflare (DNS, proxy, CDN; it sees IP addresses and request metadata) and a virtual server provider that hosts the relay.
+- Full details: https://stickcall.lachkar.me/privacy
+
+## How to use it
+
+1. Open https://stickcall.lachkar.me on a phone, tablet or computer with a camera.
+2. Press Start and allow camera access.
+3. Line yourself up with the outline on the private camera preview (upper body and at least one hand in view); your stick figure appears.
+4. You are matched with a random stranger (or a clearly labelled demo partner if nobody is online).
+5. Play the scored rounds, bat the balloon over the net, send emoji, and reach towards the net to high-five your partner.
+6. Press Stay to extend the call, Next to meet someone new, or Report to end the call and flag bad behaviour.
+7. At the end, save or share your clip if you like. High-fives fill your flag passport and unlock hats and hand trails.
+
+## FAQ
+
+**Is Stick Call safe?**
+Your camera video never leaves your device, and there is no voice or text chat, so nobody can see your face, your room or your messages. Strict rules ban sexual, hateful or harassing gestures. Next leaves any call instantly, Report ends it at once, and a connection reported by 3 different people within an hour is paused for 24 hours. Users must be at least 13, and under-18s need a parent or guardian's permission.
+
+**Does Stick Call record video?**
+No. The pose model runs in your browser and only body coordinates are sent. Clips are drawn from those coordinates on your own device and contain no camera footage.
+
+**Is it free?**
+Yes. There are no ads, no subscriptions and no in-app purchases.
+
+**Do I need an account?**
+No. There is no sign-up, login, name or email. Press Start and you are in.
+
+**Why a stick figure?**
+It keeps the fun of meeting strangers (body language, dancing, high-fives) while removing faces, rooms and voices. It also makes each call tiny: about 2 KB/s instead of a video stream.
+
+**What if nobody is online?**
+After about 8 seconds you are paired with an animated demo partner, always labelled "Demo partner · not a real person", and switched to a real person when one becomes available.
+
+**Does it work on phones?**
+Yes. It runs in modern mobile and desktop browsers with a camera, and it can be added to the home screen as an app. Pose tracking needs a reasonably recent device.
+
+**How do I high-five?**
+Raise a hand and reach towards the dashed net in the middle of the screen while your partner does the same. When your hands meet at the net on both screens, it counts.
+
+**Can my partner see where I am?**
+Only your country flag, taken from your connection's country. Your partner never receives your IP address or any precise location.
+
+**Who made Stick Call?**
+It was designed and built by lachkar.me (on X as @lachkarme) as a portfolio project.
+
+## Tech stack
+
+- Frontend: TypeScript, Vite, Canvas 2D rendering, MediaPipe Tasks Vision (Pose Landmarker lite, WebAssembly), WebCodecs with Mediabunny for MP4 export, a plain service worker.
+- Backend: Node.js with the ws WebSocket library; static files and the relay in one process, in a Docker container behind Caddy.
+- Network: Cloudflare in front for DNS, TLS and CDN.
+- Design: self-hosted Bungee, Space Grotesk and JetBrains Mono fonts; a "midnight arcade court" look with amber (player 1), cyan (player 2) and a magenta net.
+
+## Links
+
+- [Stick Call](https://stickcall.lachkar.me/): the app
+- [Terms of Use](https://stickcall.lachkar.me/terms)
+- [Privacy Policy](https://stickcall.lachkar.me/privacy)
+- [Author: lachkar.me](https://lachkar.me)
+- [X: @lachkarme](https://x.com/lachkarme)

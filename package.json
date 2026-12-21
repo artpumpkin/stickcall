@@ -1,0 +1,26 @@
+{
+  "name": "stickcall",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/fetch-assets.mjs",
+    "dev": "npm run assets && vite",
+    "build": "npm run assets && tsc --noEmit && vite build",
+    "start": "node server/index.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "mediabunny": "^1.66.7",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "license": "Apache-2.0"
+}
